@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT Energy Monitor — Universitas Jambi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1b1e23;
+    --panel: #232730;
+    --panel-raised: #2a2f39;
+    --line: #343a44;
+    --text: #e7e9ec;
+    --text-muted: #8b919c;
+    --safe: #3ecf8e;
+    --trip: #ff5c5c;
+    --caution: #f0a93f;
+    --font-head: 'Space Grotesk', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
+
+  body{
+    background: var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+    color: var(--text);
+    font-family: var(--font-head);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 60px;
+  }
+
+  main{
+    width: 100%;
+    max-width: 640px;
+  }
+
+  .eyebrow{
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .titlebar{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 6px;
+    margin-bottom: 28px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  h1{
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .conn{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    padding-bottom: 4px;
+  }
+
+  .conn-dot{
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    box-shadow: 0 0 0 0 rgba(0,0,0,0);
+    transition: background .3s, box-shadow .3s;
+  }
+
+  .conn-dot.live{
+    background: var(--safe);
+    box-shadow: 0 0 0 3px rgba(62,207,142,0.18);
+  }
+
+  /* ===== Breaker panel — signature element ===== */
+  .breaker-panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 24px;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .breaker-panel::before{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 14% 20%, rgba(255,255,255,0.05), transparent 55%);
+    pointer-events: none;
+  }
+
+  .breaker-housing{
+    width: 64px;
+    height: 96px;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    flex-shrink: 0;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    padding-top: 14px;
+  }
+
+  .breaker-lever{
+    width: 22px;
+    height: 40px;
+    border-radius: 6px;
+    background: var(--safe);
+    transition: transform .4s cubic-bezier(.4,0,.2,1), background .4s;
+    transform-origin: top center;
+  }
+
+  .breaker-housing.tripped .breaker-lever{
+    background: var(--trip);
+    transform: translateY(28px) rotate(8deg);
+  }
+
+  .breaker-housing.manual .breaker-lever{
+    background: var(--caution);
+  }
+
+  .breaker-info{ flex: 1; min-width: 0; }
+
+  .breaker-status{
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .breaker-status.safe{ color: var(--safe); }
+  .breaker-status.trip{ color: var(--trip); }
+  .breaker-status.manual{ color: var(--caution); }
+
+  .breaker-sub{
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  /* ===== Metric grid ===== */
+  .grid{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 480px){
+    .grid{ grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .tile{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 14px;
+  }
+
+  .tile-label{
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .tile-value{
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    word-break: break-all;
+  }
+
+  .tile-unit{
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+
+  footer{
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <p class="eyebrow">Universitas Jambi · Teknik Elektro</p>
+  <div class="titlebar">
+    <h1>IoT Energy Monitor</h1>
+    <div class="conn">
+      <span class="conn-dot" id="connDot"></span>
+      <span id="connText">Menghubungkan…</span>
+    </div>
+  </div>
+
+  <section class="breaker-panel">
+    <div class="breaker-housing" id="breakerHousing">
+      <div class="breaker-lever"></div>
+    </div>
+    <div class="breaker-info">
+      <div class="breaker-status" id="breakerStatus">Memuat…</div>
+      <div class="breaker-sub" id="breakerSub">Menunggu data dari perangkat</div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="tile">
+      <div class="tile-label">Tegangan</div>
+      <div class="tile-value" id="vTegangan">—<span class="tile-unit">V</span></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Arus</div>
+      <div class="tile-value" id="vArus">—<span class="tile-unit">A</span></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Daya</div>
+      <div class="tile-value" id="vDaya">—<span class="tile-unit">W</span></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Energi</div>
+      <div class="tile-value" id="vEnergi">—<span class="tile-unit">kWh</span></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Frekuensi</div>
+      <div class="tile-value" id="vFrekuensi">—<span class="tile-unit">Hz</span></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Power Factor</div>
+      <div class="tile-value" id="vPF">—</div>
+    </div>
+  </section>
+
+  <footer>
+    <span id="lastUpdate">Belum ada data diterima</span>
+    <span>RLTD · Monitoring &amp; Keamanan</span>
+  </footer>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+  // ====== GANTI DENGAN KONFIGURASI FIREBASE PROJECT KAMU ======
+  // Ambil dari: Firebase Console > Project Settings > General > Your apps > SDK setup
+  const firebaseConfig = {
+    apiKey: "ISI_API_KEY_KAMU",
+    authDomain: "monitoring-dan-keamanan.firebaseapp.com",
+    databaseURL: "https://monitoring-dan-keamanan-default-rtdb.asia-southeast1.firebasedatabase.app/",
+    projectId: "monitoring-dan-keamanan"
+  };
+  // ==============================================================
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  const el = (id) => document.getElementById(id);
+
+  // Status koneksi browser <-> Firebase (bukan status ESP32)
+  db.ref(".info/connected").on("value", (snap) => {
+    const connected = snap.val() === true;
+    el("connDot").classList.toggle("live", connected);
+    el("connText").textContent = connected ? "Terhubung" : "Terputus";
+  });
+
+  function formatBreaker(data) {
+    const housing = el("breakerHousing");
+    const status = el("breakerStatus");
+    const sub = el("breakerSub");
+
+    housing.classList.remove("tripped", "manual");
+    status.classList.remove("safe", "trip", "manual");
+
+    if (data.relay_trip && data.manual_override) {
+      housing.classList.add("manual");
+      status.classList.add("manual");
+      status.textContent = "RELAY MANUAL ON";
+      sub.textContent = "Dinyalakan manual melalui push button";
+    } else if (data.trip_overcurrent) {
+      housing.classList.add("tripped");
+      status.classList.add("trip");
+      status.textContent = "TRIP — ARUS BERLEBIH";
+      sub.textContent = "Relay akan tersambung otomatis saat arus stabil normal";
+    } else if (data.trip_overvoltage) {
+      housing.classList.add("tripped");
+      status.classList.add("trip");
+      status.textContent = "TRIP — TEGANGAN TERLALU TINGGI";
+      sub.textContent = "Perlu reset manual melalui push button di panel";
+    } else if (data.trip_undervoltage) {
+      housing.classList.add("tripped");
+      status.classList.add("trip");
+      status.textContent = "TRIP — TEGANGAN TERLALU RENDAH";
+      sub.textContent = "Perlu reset manual melalui push button di panel";
+    } else {
+      status.classList.add("safe");
+      status.textContent = "AMAN";
+      sub.textContent = "Sistem berjalan normal";
+    }
+  }
+
+  db.ref("/monitoring/realtime").on("value", (snapshot) => {
+    const data = snapshot.val();
+    if (!data) return;
+
+    el("vTegangan").innerHTML = Number(data.tegangan ?? 0).toFixed(1) + '<span class="tile-unit">V</span>';
+    el("vArus").innerHTML = Number(data.arus ?? 0).toFixed(2) + '<span class="tile-unit">A</span>';
+    el("vDaya").innerHTML = Number(data.daya ?? 0).toFixed(1) + '<span class="tile-unit">W</span>';
+    el("vEnergi").innerHTML = Number(data.energi_kwh ?? 0).toFixed(3) + '<span class="tile-unit">kWh</span>';
+    el("vFrekuensi").innerHTML = Number(data.frekuensi ?? 0).toFixed(1) + '<span class="tile-unit">Hz</span>';
+    el("vPF").textContent = Number(data.power_factor ?? 0).toFixed(2);
+
+    formatBreaker(data);
+
+    const now = new Date();
+    el("lastUpdate").textContent = "Terakhir diterima: " + now.toLocaleTimeString("id-ID");
+  });
+</script>
+</body>
+</html>
